@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "note": "事件文案为本项目原创；事件池结构、概率常量（15%/5%/85%）与冲刺阶段行为参考 FlandreSatori/astrbot_plugin_horserace（MIT，Copyright (c) 2021 decade / 2026 FlandreSatori），见 LICENSE 与 NOTICE.md。可在面板中调整整体触发率，事件权重在此文件修改。",
+  "events": [
+    {
+      "id": "gallop",
+      "kind": "forward",
+      "min": 4,
+      "max": 10,
+      "weight": 26,
+      "strong": true,
+      "text": "{name} 加速冲刺，一口气前进了 {delta} 格！"
+    },
+    {
+      "id": "stumble",
+      "kind": "backward",
+      "min": 2,
+      "max": 6,
+      "weight": 18,
+      "text": "{name} 踩到石子，踉跄着后退了 {delta} 格。"
+    },
+    {
+      "id": "freeze",
+      "kind": "stall",
+      "weight": 8,
+      "text": "{name} 被场边的欢呼声晃了神，原地愣住一回合。"
+    },
+    {
+      "id": "collapse",
+      "kind": "death",
+      "weight": 8,
+      "text": "{name} 体力耗尽，遗憾地退出了比赛。"
+    },
+    {
+      "id": "swap",
+      "kind": "swap",
+      "weight": 8,
+      "text": "{name} 和 {other} 挤到了一起，位置互换了！"
+    },
+    {
+      "id": "tailwind",
+      "kind": "boost",
+      "min": 2,
+      "max": 4,
+      "rounds": 3,
+      "weight": 14,
+      "strong": true,
+      "text": "{name} 借上顺风，接下来 {rounds} 回合每回合多跑 {delta} 格！"
+    },
+    {
+      "id": "headwind",
+      "kind": "slow",
+      "min": 2,
+      "max": 4,
+      "rounds": 3,
+      "weight": 12,
+      "text": "{name} 迎面撞上逆风，接下来 {rounds} 回合每回合少跑 {delta} 格。"
+    },
+    {
+      "id": "late_burst",
+      "kind": "delay",
+      "after": 2,
+      "event": "gallop",
+      "weight": 6,
+      "text": "{name} 压着一口气，{after} 回合后要爆发！"
+    }
+  ]
+}

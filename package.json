@@ -1,0 +1,344 @@
+{
+  "name": "@onese/horserace",
+  "version": "1.0.0",
+  "description": "AuraBot 五马赛马模块：用户 vs Bot + 3 位虚拟玩家，下注、随机事件、名次表与金币结算。",
+  "type": "module",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "race-engine.mjs",
+    "matchmaking.mjs",
+    "settlement.mjs",
+    "db.mjs",
+    "events.json",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-loader ./test/aurabot-loader.mjs test/*.test.mjs",
+    "test:direct": "node --experimental-loader ./test/aurabot-loader.mjs test/horserace.test.mjs",
+    "test:api3": "node --experimental-loader ./test/aurabot-loader.mjs test/api3.test.mjs"
+  },
+  "keywords": [
+    "aurabot",
+    "plugin",
+    "horserace",
+    "game"
+  ],
+  "license": "MIT",
+  "author": "onese",
+  "dependencies": {
+    "better-sqlite3": "^11.10.0"
+  },
+  "aurabot": {
+    "displayName": "五马赛马",
+    "description": "群聊/私聊五马赛马：你 vs Bot + 3 位虚拟玩家。下注、随机事件、并列名次、金币结算。",
+    "category": "game",
+    "capabilities": [
+      "plugin-config"
+    ],
+    "api": 3,
+    "platforms": [
+      "*"
+    ],
+    "settings": [
+      {
+        "key": "defaultBet",
+        "label": "默认下注",
+        "type": "number",
+        "default": 100,
+        "hint": "只写「押1」时扣多少金",
+        "max": 1000000,
+        "min": 1
+      },
+      {
+        "key": "minBet",
+        "label": "最小下注",
+        "type": "number",
+        "default": 10,
+        "max": 1000000,
+        "min": 1
+      },
+      {
+        "key": "maxBet",
+        "label": "最大下注",
+        "type": "number",
+        "default": 10000,
+        "max": 100000000,
+        "min": 1
+      },
+      {
+        "key": "betTimeout",
+        "label": "下注超时（秒）",
+        "type": "number",
+        "default": 90,
+        "max": 3600,
+        "min": 5
+      },
+      {
+        "key": "betTimeoutNotice",
+        "label": "超时发送提示",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "botName",
+        "label": "Bot 显示名",
+        "type": "text",
+        "default": "鱼鱼",
+        "hint": "播报中代替“Bot”，默认鱼鱼"
+      },
+      {
+        "key": "botBetEnabled",
+        "label": "鱼鱼参与下注",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "botBetMultiplier",
+        "label": "鱼鱼跟注倍数",
+        "type": "number",
+        "default": 1,
+        "hint": "用户下注额 × 倍数；固定下注 >0 时忽略",
+        "max": 100,
+        "min": 0.1
+      },
+      {
+        "key": "botBetFixed",
+        "label": "鱼鱼固定下注",
+        "type": "number",
+        "default": 0,
+        "hint": ">0 时每局固定下注；0 = 按倍数跟注",
+        "max": 1000000,
+        "min": 0
+      },
+      {
+        "key": "botStrategy",
+        "label": "鱼鱼选马策略",
+        "type": "select",
+        "default": "random",
+        "options": [
+          {
+            "value": "random",
+            "label": "random"
+          },
+          {
+            "value": "first",
+            "label": "first"
+          },
+          {
+            "value": "last",
+            "label": "last"
+          },
+          {
+            "value": "avoid_user_neighbor",
+            "label": "avoid_user_neighbor"
+          }
+        ]
+      },
+      {
+        "key": "botLineEnabled",
+        "label": "鱼鱼开场台词",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "botLine",
+        "label": "鱼鱼台词模板",
+        "type": "text",
+        "default": "我选 {slot} 号「{name}」，赛场上见。",
+        "hint": "可用 {slot} 与 {name}"
+      },
+      {
+        "key": "resultMode",
+        "label": "结果模式",
+        "type": "select",
+        "default": "rank_reward",
+        "options": [
+          {
+            "value": "duel",
+            "label": "duel"
+          },
+          {
+            "value": "champion",
+            "label": "champion"
+          },
+          {
+            "value": "rank_reward",
+            "label": "rank_reward"
+          }
+        ]
+      },
+      {
+        "key": "rankRewardSettlementMigrated",
+        "label": "结算模式迁移标记",
+        "type": "boolean",
+        "default": false,
+        "hint": "内部标记，请勿手动修改"
+      },
+      {
+        "key": "winMultiplier",
+        "label": "获胜返还倍数",
+        "type": "number",
+        "default": 2,
+        "hint": "含本金，2.0 即净赚 1 倍",
+        "max": 100,
+        "min": 0.1
+      },
+      {
+        "key": "drawRefund",
+        "label": "平局退还本金",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "rank1Multiplier",
+        "label": "第 1 名倍率（rank_reward）",
+        "type": "number",
+        "default": 2.5,
+        "max": 100,
+        "min": 0
+      },
+      {
+        "key": "rank2Multiplier",
+        "label": "第 2 名倍率（rank_reward）",
+        "type": "number",
+        "default": 1.8,
+        "max": 100,
+        "min": 0
+      },
+      {
+        "key": "rank3Multiplier",
+        "label": "第 3 名倍率（rank_reward）",
+        "type": "number",
+        "default": 1.2,
+        "max": 100,
+        "min": 0
+      },
+      {
+        "key": "reliefThreshold",
+        "label": "救助金余额门槛",
+        "type": "number",
+        "default": 100,
+        "max": 100000,
+        "min": 0
+      },
+      {
+        "key": "reliefAmount",
+        "label": "救助金金额",
+        "type": "number",
+        "default": 300,
+        "max": 100000,
+        "min": 0
+      },
+      {
+        "key": "roundIntervalMin",
+        "label": "回合间隔下限（秒）",
+        "type": "number",
+        "default": 8,
+        "max": 120,
+        "min": 1
+      },
+      {
+        "key": "roundIntervalMax",
+        "label": "回合间隔上限（秒）",
+        "type": "number",
+        "default": 10,
+        "max": 120,
+        "min": 1
+      },
+      {
+        "key": "longEventExtra",
+        "label": "长事件额外间隔（秒）",
+        "type": "number",
+        "default": 2,
+        "max": 60,
+        "min": 0
+      },
+      {
+        "key": "compactMode",
+        "label": "合并短事件播报",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "eventRatePercent",
+        "label": "事件触发率（%）",
+        "type": "number",
+        "default": 15,
+        "hint": "每匹有效马每回合的概率",
+        "max": 100,
+        "min": 0
+      },
+      {
+        "key": "quickMode",
+        "label": "快速模式",
+        "type": "boolean",
+        "default": true,
+        "hint": "开启后只播报开赛与赛果，不逐回合播报"
+      },
+      {
+        "key": "strongKeepPercent",
+        "label": "强事件保持原强度（%）",
+        "type": "number",
+        "default": 5,
+        "max": 100,
+        "min": 0
+      },
+      {
+        "key": "deathKeepPercent",
+        "label": "死亡效果保留（%）",
+        "type": "number",
+        "default": 85,
+        "max": 100,
+        "min": 0
+      },
+      {
+        "key": "sprintAfter",
+        "label": "冲刺起始回合",
+        "type": "number",
+        "default": 8,
+        "hint": "此回合之后不再触发普通事件；赛程最多 12 回合",
+        "max": 12,
+        "min": 1
+      },
+      {
+        "key": "trackLength",
+        "label": "赛道长度",
+        "type": "number",
+        "default": 20,
+        "max": 500,
+        "min": 5
+      },
+      {
+        "key": "baseMoveMin",
+        "label": "基础前进下限",
+        "type": "number",
+        "default": 1,
+        "max": 100,
+        "min": 1
+      },
+      {
+        "key": "baseMoveMax",
+        "label": "基础前进上限",
+        "type": "number",
+        "default": 3,
+        "max": 100,
+        "min": 1
+      },
+      {
+        "key": "maxRounds",
+        "label": "最大回合数",
+        "type": "number",
+        "default": 12,
+        "hint": "比赛在本地一次性模拟完成，实际最多播报 12 回合（超过 12 按 12 处理），之后由 Bot 依次播报。",
+        "max": 60,
+        "min": 5
+      }
+    ]
+  }
+}
